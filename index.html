@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>NEON-CHEMISTRY EMPIRE v17.0</title>
+    <style>
+        :root {
+            --tox: #39ff14; --acid: #bc13fe; --deep-bg: #010501;
+            --glass: rgba(57, 255, 20, 0.1); --gold: #ffd700; --cyan: #00f2ff;
+        }
+        body {
+            margin: 0; background: var(--deep-bg); color: #e0ffe0;
+            font-family: 'Segoe UI', Tahoma, sans-serif; overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 50%, #051505 0%, #000 100%);
+        }
+
+        nav {
+            position: fixed; top: 0; width: 100%; height: 65px;
+            background: rgba(0,0,0,0.95); border-bottom: 2px solid var(--tox);
+            display: flex; justify-content: center; align-items: center; z-index: 1000; gap: 10px;
+        }
+        nav button {
+            background: transparent; border: 1px solid var(--tox); color: var(--tox);
+            padding: 8px 12px; cursor: pointer; border-radius: 4px; font-weight: bold; font-size: 0.8rem;
+        }
+        nav button.active { background: var(--tox); color: #000; box-shadow: 0 0 15px var(--tox); }
+
+        section { display: none; padding: 100px 20px 40px; max-width: 1200px; margin: 0 auto; animation: fadeIn 0.4s; }
+        .active-sec { display: block !important; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* КЛІКЕР ТА КОЛБА */
+        .flask-box { width: 200px; height: 280px; border: 5px solid #fff; margin: 20px auto; border-radius: 10% 10% 45% 45%; position: relative; overflow: hidden; background: #000; transition: 0.3s; }
+        #liquid { position: absolute; bottom: 0; width: 100%; background: var(--acid); height: 0%; transition: 0.3s; }
+        .tap-btn { width: 160px; height: 160px; border-radius: 50%; border: 6px solid var(--tox); background: none; color: var(--tox); font-size: 1.2rem; cursor: pointer; display: block; margin: 0 auto; font-weight: bold; }
+
+        /* ТАБЛИЦЯ МЕНДЕЛЄЄВА */
+        .ptable { display: grid; grid-template-columns: repeat(18, 1fr); gap: 4px; min-width: 1100px; }
+        .el {
+            aspect-ratio: 1; background: #111; border: 1px solid #333;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 0.8rem; cursor: pointer; position: relative;
+        }
+        .el:hover { transform: scale(1.3); z-index: 5; border-color: #fff; }
+        .el b { font-size: 1.1rem; }
+        .el small { font-size: 0.6rem; color: #aaa; }
+
+        /* ІНФО-МОДАЛКА */
+        #el-info {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: #111; border: 2px solid var(--tox); padding: 30px;
+            z-index: 2000; display: none; border-radius: 15px; width: 300px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9);
+        }
+
+        /* БАЗА ЗНАНЬ */
+        .wiki-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .wiki-card { background: rgba(255,255,255,0.03); border: 1px solid #333; padding: 20px; border-radius: 10px; }
+        .wiki-card h3 { color: var(--gold); border-bottom: 1px solid #444; padding-bottom: 5px; }
+
+        /* КЛАСИ ЕЛЕМЕНТІВ */
+        .metal { border-left: 4px solid #00d4ff !important; }
+        .nonmetal { border-left: 4px solid #39ff14 !important; }
+        .noble { border-left: 4px solid #bc13fe !important; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <button onclick="tab('lab')" id="b-lab" class="active">ЛАБОРАТОРІЯ</button>
+    <button onclick="tab('table')" id="b-table">ТАБЛИЦЯ</button>
+    <button onclick="tab('wiki')" id="b-wiki">БАЗА ЗНАНЬ</button>
+    <button onclick="tab('reac')" id="b-reac">РЕАКТОР</button>
+</nav>
+
+<div id="el-info">
+    <h2 id="info-name" style="color:var(--tox); margin-top:0;">Назва</h2>
+    <p><b>Атомна маса:</b> <span id="info-mass">0</span></p>
+    <p><b>Група:</b> <span id="info-group">?</span></p>
+    <p id="info-desc" style="font-style: italic;">Опис...</p>
+    <button class="tap-btn" style="width:100%; height:40px; font-size:0.8rem;" onclick="closeInfo()">ЗАКРИТИ</button>
+</div>
+
+<section id="s-lab" class="active-sec">
+    <div style="text-align:center;">
+        <h1 id="m-count" style="font-size:4rem; margin:0;">0</h1>
+        <p>МОЛЕКУЛ (ЛІМІТ: <span id="m-cap">1000</span>)</p>
+    </div>
+    <div class="flask-box"><div id="liquid"></div></div>
+    <button class="tap-btn" onclick="doTap()">СИНТЕЗ</button>
+</section>
+
+<section id="s-table">
+    <h2 style="text-align:center; color:var(--cyan);">ПЕРІОДИЧНА СИСТЕМА ЕЛЕМЕНТІВ</h2>
+    <div style="overflow-x:auto; background: #000; padding:20px; border-radius:15px;">
+        <div id="ptable-ui" class="ptable"></div>
+    </div>
+</section>
+
+<section id="s-wiki">
+    <h2 style="color:var(--gold); text-align:center;">ВЕЛИКИЙ ДОВІДНИК ХІМІКА</h2>
+    <div class="wiki-grid">
+        <div class="wiki-card">
+            <h3>Закон збереження маси</h3>
+            <p>Маса речовин, що вступили в реакцію, дорівнює масі речовин, що утворилися. Ніщо не зникає безслідно!</p>
+        </div>
+        <div class="wiki-card">
+            <h3>Кислоти та Основи</h3>
+            <p>Кислоти (як H₂SO₄) мають кислий смак і змінюють лакмус на червоний. Основи (як NaOH) - милкі на дотик і роблять лакмус синім.</p>
+        </div>
+        <div class="wiki-card">
+            <h3>Валентність</h3>
+            <p>Здатність атома приєднувати певну кількість інших атомів. Наприклад, Оксиген завжди двовалентний (II).</p>
+        </div>
+        <div class="wiki-card">
+            <h3>Швидкість реакції</h3>
+            <p>Залежить від температури, концентрації та каталізаторів. Нагрівання на 10 градусів прискорює реакцію у 2-4 рази!</p>
+        </div>
+        <div class="wiki-card">
+            <h3>Органічна хімія</h3>
+            <p>Це хімія сполук Карбону. Всі живі істоти на Землі побудовані з органічних молекул.</p>
+        </div>
+    </div>
+</section>
+
+<section id="s-reac">
+    <h2 style="text-align:center">ЯДЕРНИЙ РЕАКТОР</h2>
+    <canvas id="reactor" width="800" height="400" style="background:#000; display:block; margin:0 auto; border:2px solid var(--acid);"></canvas>
+</section>
+
+<script>
+    let game = {
+        mol: 0, cap: 1000, pwr: 1,
+        data: [
+            {n: "Гідроген", s: "H", m: "1.008", g: "I", d: "Найпоширеніший елемент у Всесвіті. Сонце складається переважно з нього.", c: "nonmetal"},
+            {n: "Гелій", s: "He", m: "4.002", g: "XVIII", d: "Легкий газ, яким наповнюють кульки. Не горить.", c: "noble"},
+            {n: "Літій", s: "Li", m: "6.94", g: "I", d: "Найлегший метал. Використовується в батарейках твого смартфона.", c: "metal"},
+            {n: "Берилій", s: "Be", m: "9.01", g: "II", d: "Використовується в космічних телескопах завдяки своїй міцності.", c: "metal"},
+            {n: "Бор", s: "B", m: "10.81", g: "XIII", d: "Напівметал, дуже твердий. Потрібен рослинам для росту.", c: "nonmetal"},
+            {n: "Карбон", s: "C", m: "12.01", g: "XIV", d: "Основа життя. Алмаз і графіт - це теж Карбон.", c: "nonmetal"},
+            {n: "Нітроген", s: "N", m: "14.00", g: "XV", d: "78% повітря, яким ми дихаємо - це азот (нітроген).", c: "nonmetal"},
+            {n: "Оксиген", s: "O", m: "15.99", g: "XVI", d: "Елемент, необхідний для дихання та горіння.", c: "nonmetal"},
+            {n: "Флуор", s: "F", m: "18.99", g: "XVII", d: "Найагресивніший неметал. Роз'їдає майже все.", c: "nonmetal"},
+            {n: "Неон", s: "Ne", m: "20.17", g: "XVIII", d: "Газ, що світиться яскраво-червоним у вивісках.", c: "noble"},
+            {n: "Натрій", s: "Na", m: "22.98", g: "I", d: "М'який метал, що вибухає у воді. Склад кухонної солі.", c: "metal"}
+            // Можна додати ще більше елементів за цим зразком
+        ]
+    };
+
+    function doTap() {
+        if(game.mol < game.cap) {
+            game.mol += game.pwr;
+            update();
+        }
+    }
+
+    function update() {
+        document.getElementById('m-count').innerText = Math.floor(game.mol);
+        document.getElementById('m-cap').innerText = game.cap;
+        document.getElementById('liquid').style.height = (game.mol / game.cap * 100) + "%";
+    }
+
+    function tab(id) {
+        document.querySelectorAll('section').forEach(s => s.classList.remove('active-sec'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById('s-'+id).classList.add('active-sec');
+        document.getElementById('b-'+id).classList.add('active');
+    }
+
+    function showInfo(i) {
+        let el = game.data[i];
+        if(!el) return;
+        document.getElementById('info-name').innerText = el.n + " (" + el.s + ")";
+        document.getElementById('info-mass').innerText = el.m;
+        document.getElementById('info-group').innerText = el.g;
+        document.getElementById('info-desc').innerText = el.d;
+        document.getElementById('el-info').style.display = 'block';
+    }
+
+    function closeInfo() { document.getElementById('el-info').style.display = 'none'; }
+
+    // Рендер таблиці
+    let html = '';
+    for(let i=0; i<118; i++) {
+        let el = game.data[i] || {s: "?", m: "???", c: ""};
+        html += `<div class="el ${el.c}" onclick="showInfo(${i})">
+            <small>${i+1}</small>
+            <b>${el.s}</b>
+            <small>${el.m}</small>
+        </div>`;
+    }
+    document.getElementById('ptable-ui').innerHTML = html;
+
+</script>
+</body>
+</html>
